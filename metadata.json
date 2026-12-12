@@ -1,6 +1,6 @@
 {
   "name": "Android-Tattoo-Studio-Pro",
-  "description": "Gothic AI tattoo flash art studio for generating custom and reference-guided flash sheets across 10 classic tattoo styles, managing verified client galleries, and consulting AI tattoo studio specialists.",
+  "description": "Gothic AI tattoo flash art studio for generating custom and reference-guided flash sheets across 15 classic and modern tattoo styles, managing verified client galleries, and consulting AI tattoo studio specialists.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -10,6 +10,7 @@ import {
   Sun,
   Moon,
   Lock,
+  Play,
 } from 'lucide-react';
 import {
   FREE_GENERATION_LIMIT,
@@ -41,6 +42,7 @@ interface FlashGeneratorWorkbenchProps {
   onSaveToGallery: (preview: GeneratedFlashPreview) => Promise<void>;
   onOpenAccount: () => void;
   onOpenBilling: () => void;
+  onOpenRewardedAds: () => void;
 }
 
 export function FlashGeneratorWorkbench({
@@ -54,6 +56,7 @@ export function FlashGeneratorWorkbench({
   onSaveToGallery,
   onOpenAccount,
   onOpenBilling,
+  onOpenRewardedAds,
 }: FlashGeneratorWorkbenchProps) {
   const [category, setCategory] = useState<TattooStyle>(TATTOO_STYLES[0]);
   const [prompt, setPrompt] = useState('');
@@ -88,7 +91,7 @@ export function FlashGeneratorWorkbench({
     if (!hasGenerationAllowance) {
       onOpenBilling();
       setErrorMsg(
-        'All 10 free flash generations have been used. Subscribe for $9.99/mo or purchase a $1.00 single flash credit.',
+        'All 10 free flash generations have been used. Subscribe for $9.99/mo (Ad-Free), purchase a $1.00 single credit, or watch 3 Google ads to earn 1 free flash credit.',
       );
       return false;
     }
@@ -322,7 +325,7 @@ export function FlashGeneratorWorkbench({
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
           {!isFullyVerified ? (
             <button
               type="button"
@@ -333,13 +336,25 @@ export function FlashGeneratorWorkbench({
               Complete Verification
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onOpenBilling}
-              className="min-h-[44px] px-5 py-2 border border-[#5c392d] bg-[#1a1311] hover:border-red-500 text-[#f5efe8] text-xs font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {hasPro ? 'Manage Subscription' : 'Pro $9.99/mo · $1/Art'}
-            </button>
+            <>
+              {!hasPro && freeLeft === 0 && paidCredits === 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenRewardedAds}
+                  className="min-h-[44px] px-5 py-2 bg-gradient-to-b from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 border border-[#e07a5f]/70 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  Watch 3 Ads (+1 Credit · {account?.adWatchesTowardCredit ?? 0}/3)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenBilling}
+                className="min-h-[44px] px-5 py-2 border border-[#5c392d] bg-[#1a1311] hover:border-red-500 text-[#f5efe8] text-xs font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {hasPro ? 'Pro Ad-Free · Manage Plan' : 'Pro $9.99/mo (No Ads) · $1/Art'}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -347,7 +362,7 @@ export function FlashGeneratorWorkbench({
       {/* Centered Studio Workbench */}
       <div className="max-w-5xl mx-auto space-y-7">
         <section className="bg-[#131010] border border-[#3a2822] rounded-2xl p-5 sm:p-7 space-y-6 shadow-[0_10px_36px_rgba(0,0,0,0.6)]">
-          {/* 10 Tattoo Flash Style Category Buttons */}
+          {/* 15 Tattoo Flash Style Category Buttons */}
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <span className="text-sm font-semibold text-[#f5efe8]">

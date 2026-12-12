@@ -36,6 +36,9 @@
           "type": "string",
           "maxLength": 64
         },
+        "adWatchesTowardCredit": {
+          "type": "integer"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -140,7 +143,12 @@
             "Tribal Tattoo Style",
             "Script / Lettering Tattoos",
             "Watercolor Tattoo Style",
-            "Geometric Tattoo Style"
+            "Geometric Tattoo Style",
+            "Fine Line / Minimalist Tattoo Style",
+            "Dotwork / Stipple Tattoo Style",
+            "Blackwork / Ornamental Tattoo Style",
+            "Chicano Tattoo Style",
+            "Cyber Sigilism / Biomechanical Tattoo Style"
           ]
         },
         "imageSize": {
@@ -196,7 +204,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["subscription_monthly", "single_credit"]
+          "enum": ["subscription_monthly", "single_credit", "ad_reward"]
         },
         "amountUsd": {
           "type": "number"

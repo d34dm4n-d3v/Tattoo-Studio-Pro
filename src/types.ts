@@ -9,6 +9,11 @@ export const TATTOO_STYLES = [
   'Script / Lettering Tattoos',
   'Watercolor Tattoo Style',
   'Geometric Tattoo Style',
+  'Fine Line / Minimalist Tattoo Style',
+  'Dotwork / Stipple Tattoo Style',
+  'Blackwork / Ornamental Tattoo Style',
+  'Chicano Tattoo Style',
+  'Cyber Sigilism / Biomechanical Tattoo Style',
 ] as const;
 
 export type TattooStyle = (typeof TATTOO_STYLES)[number];
@@ -68,6 +73,31 @@ export const TATTOO_STYLE_OPTIONS: Array<{
     label: 'Geometric',
     subtitle: 'Sacred Line',
   },
+  {
+    value: 'Fine Line / Minimalist Tattoo Style',
+    label: 'Fine Line',
+    subtitle: 'Single Needle',
+  },
+  {
+    value: 'Dotwork / Stipple Tattoo Style',
+    label: 'Dotwork',
+    subtitle: 'Pointillism',
+  },
+  {
+    value: 'Blackwork / Ornamental Tattoo Style',
+    label: 'Blackwork',
+    subtitle: 'Bold Solid Ink',
+  },
+  {
+    value: 'Chicano Tattoo Style',
+    label: 'Chicano',
+    subtitle: 'Fine Greywash',
+  },
+  {
+    value: 'Cyber Sigilism / Biomechanical Tattoo Style',
+    label: 'Cyber Sigilism',
+    subtitle: 'Biomechanical',
+  },
 ];
 
 export type ImageResolution = '1K' | '2K' | '4K';
@@ -88,6 +118,7 @@ export interface UserAccount {
   paidCredits: number;
   subscriptionActive: boolean;
   subscriptionRenewsAt?: string;
+  adWatchesTowardCredit?: number;
 }
 
 export interface UserPrivateInfo {
@@ -114,7 +145,7 @@ export interface FlashArtwork {
 export interface BillingTransaction {
   id: string;
   ownerId: string;
-  type: 'subscription_monthly' | 'single_credit';
+  type: 'subscription_monthly' | 'single_credit' | 'ad_reward';
   amountUsd: number;
   status: 'completed';
   createdAt?: unknown;

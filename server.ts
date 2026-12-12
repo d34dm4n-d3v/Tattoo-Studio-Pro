@@ -22,6 +22,11 @@ const ALLOWED_CATEGORIES = new Set([
   'Script / Lettering Tattoos',
   'Watercolor Tattoo Style',
   'Geometric Tattoo Style',
+  'Fine Line / Minimalist Tattoo Style',
+  'Dotwork / Stipple Tattoo Style',
+  'Blackwork / Ornamental Tattoo Style',
+  'Chicano Tattoo Style',
+  'Cyber Sigilism / Biomechanical Tattoo Style',
 ]);
 
 const ALLOWED_IMAGE_SIZES = new Set(['1K', '2K', '4K']);
@@ -55,6 +60,16 @@ const STYLE_DIRECTIONS: Record<string, string> = {
     'expressive ink splatter textures, translucent layered washes of crimson red and charcoal grey anchored by clean structural black sketch linework',
   'Geometric Tattoo Style':
     'precision sacred geometry, crisp fine-line symmetry, dotwork shading gradients, mathematically balanced mandalas and architectural line patterns',
+  'Fine Line / Minimalist Tattoo Style':
+    'delicate single-needle precision linework, whisper-thin botanical or micro-illustrative contours, generous clean negative space, subtle pepper shading',
+  'Dotwork / Stipple Tattoo Style':
+    'pure stippled pointillism shading, dense-to-sparse dot gradients creating dramatic 3D volume, occult and sacred symmetry without harsh solid fills',
+  'Blackwork / Ornamental Tattoo Style':
+    'commanding solid pitch-black ink shapes, heavy woodcut etching textures, gothic ornamental filigree and bold high-contrast negative-space silhouettes',
+  'Chicano Tattoo Style':
+    'ultra-smooth single-needle black and greywash realism, expressive lettering, classic lowrider/gothic iconography with silky atmospheric shading',
+  'Cyber Sigilism / Biomechanical Tattoo Style':
+    'razor-sharp organic thorn-like cybernetic tendrils, sweeping asymmetrical metallic and skeletal anatomical forms, stark black ink with specular white highlights',
 };
 
 function loadFirebaseProjectId(): string {
@@ -384,7 +399,7 @@ async function startServer(): Promise<void> {
         'gemini-4-carbon':
           'You are the Senior Cover-Up & Full-Sleeve Architect for Tattoo Studio Pro. Provide deep structural reasoning for anatomical flow, cover-up contrast layering, dark-over-light pigment planning, and multi-session composition.',
         'gemini-4-neon':
-          'You are the Master Stencil & Critique Specialist for Tattoo Studio Pro. Analyze complex stylistic blends, shading density, stencil transfer clarity, and visual hierarchy across all 10 classic tattoo genres.',
+          'You are the Master Stencil & Critique Specialist for Tattoo Studio Pro. Analyze complex stylistic blends, shading density, stencil transfer clarity, and visual hierarchy across all 15 classic and modern tattoo genres.',
         'gemini-3.5-flash-lite':
           'You are the Rapid Flash Ideation Assistant for Tattoo Studio Pro. Deliver crisp, punchy, low-latency flash concepts, needle-group pairings, and prompt refinements in 2-4 concise sentences.',
       };

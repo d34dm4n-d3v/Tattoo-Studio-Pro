@@ -41,7 +41,12 @@ service cloud.firestore {
         'Tribal Tattoo Style',
         'Script / Lettering Tattoos',
         'Watercolor Tattoo Style',
-        'Geometric Tattoo Style'
+        'Geometric Tattoo Style',
+        'Fine Line / Minimalist Tattoo Style',
+        'Dotwork / Stipple Tattoo Style',
+        'Blackwork / Ornamental Tattoo Style',
+        'Chicano Tattoo Style',
+        'Cyber Sigilism / Biomechanical Tattoo Style'
       ];
     }
 
@@ -65,6 +70,7 @@ service cloud.firestore {
           'paidCredits',
           'subscriptionActive',
           'subscriptionRenewsAt',
+          'adWatchesTowardCredit',
           'createdAt',
           'updatedAt'
         ])
@@ -84,8 +90,13 @@ service cloud.firestore {
         && data.paidCredits <= 1000
         && data.subscriptionActive is bool
         && (!('subscriptionRenewsAt' in data) || (data.subscriptionRenewsAt is string && data.subscriptionRenewsAt.size() <= 64))
+        && (!('adWatchesTowardCredit' in data) || (data.adWatchesTowardCredit is int && data.adWatchesTowardCredit >= 0 && data.adWatchesTowardCredit <= 2))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function currentAdWatches() {
+      return ('adWatchesTowardCredit' in existing()) ? existing().adWatchesTowardCredit : 0;
     }
 
     function isValidPrivateInfo(data) {
@@ -188,8 +199,8 @@ service cloud.firestore {
         && data.ownerId is string
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
-        && data.type in ['subscription_monthly', 'single_credit']
-        && ((data.type == 'subscription_monthly' && data.amountUsd == 9.99) || (data.type == 'single_credit' && data.amountUsd == 1.0))
+        && data.type in ['subscription_monthly', 'single_credit', 'ad_reward']
+        && ((data.type == 'subscription_monthly' && data.amountUsd == 9.99) || (data.type == 'single_credit' && data.amountUsd == 1.0) || (data.type == 'ad_reward' && data.amountUsd == 0.0))
         && data.status == 'completed'
         && data.createdAt is timestamp;
     }
@@ -218,6 +229,8 @@ service cloud.firestore {
           || (isVerifiedUser() && incoming().paidCredits == existing().paidCredits + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['paidCredits', 'updatedAt']))
           || (isVerifiedUser() && incoming().subscriptionActive == true && incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionActive', 'subscriptionRenewsAt', 'updatedAt']))
           || (isVerifiedUser() && incoming().subscriptionActive == false && incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionActive', 'updatedAt']))
+          || (isVerifiedUser() && existing().freeGenerationsUsed >= 10 && existing().paidCredits == 0 && !existing().subscriptionActive && currentAdWatches() < 2 && incoming().adWatchesTowardCredit == currentAdWatches() + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['adWatchesTowardCredit', 'updatedAt']))
+          || (isVerifiedUser() && existing().freeGenerationsUsed >= 10 && existing().paidCredits == 0 && !existing().subscriptionActive && currentAdWatches() == 2 && incoming().adWatchesTowardCredit == 0 && incoming().paidCredits == existing().paidCredits + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['adWatchesTowardCredit', 'paidCredits', 'updatedAt']))
           || (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
         );
       allow delete: if false;

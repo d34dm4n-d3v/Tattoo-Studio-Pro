@@ -25,7 +25,7 @@ export default defineConfig(() => {
           name: 'Tattoo Studio Pro',
           short_name: 'Tattoo Pro',
           description:
-            'Gothic AI tattoo flash art studio for custom and reference-guided flash sheets across 10 classic styles.',
+            'Gothic AI tattoo flash art studio for custom and reference-guided flash sheets across 15 classic and modern styles.',
           theme_color: '#090808',
           background_color: '#090808',
           display: 'standalone',
@@ -55,6 +55,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globIgnores: ['**/Tattoo-Studio-Pro-Logo-1_961ebff1.jpg'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [

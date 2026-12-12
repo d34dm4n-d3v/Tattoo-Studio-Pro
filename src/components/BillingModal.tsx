@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CreditCard, Crown, X, Check } from 'lucide-react';
+import { CreditCard, Crown, Play, X, Check } from 'lucide-react';
 import {
   MONTHLY_SUBSCRIPTION_PRICE,
   SINGLE_GENERATION_PRICE,
@@ -15,6 +15,7 @@ interface BillingModalProps {
   onSubscribeMonthly: () => Promise<void>;
   onBuySingleCredit: () => Promise<void>;
   onCancelSubscription: () => Promise<void>;
+  onOpenRewardedAds?: () => void;
 }
 
 export function BillingModal({
@@ -25,6 +26,7 @@ export function BillingModal({
   onSubscribeMonthly,
   onBuySingleCredit,
   onCancelSubscription,
+  onOpenRewardedAds,
 }: BillingModalProps) {
   const [busyPlan, setBusyPlan] = useState<'monthly' | 'single' | 'cancel' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,7 +94,7 @@ export function BillingModal({
                   </span>
                 </div>
                 <p className="text-xs text-[#b8a599] leading-relaxed">
-                  Unlimited AI tattoo flash generations across all 10 styles in 1K, 2K, and 4K
+                  Unlimited AI tattoo flash generations across all 15 styles in 1K, 2K, and 4K
                   resolutions after your 10 free pieces.
                 </p>
                 <ul className="space-y-2 text-xs text-[#e6dcd4]">
@@ -102,11 +104,11 @@ export function BillingModal({
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-[#e05238] shrink-0" />
-                    <span>Reference image synthesis &amp; 4K studio export</span>
+                    <span>Removes all Google Ads while subscription is valid</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-[#e05238] shrink-0" />
-                    <span>Cancel anytime with zero lock-in</span>
+                    <span>Reference image synthesis &amp; 4K studio export</span>
                   </li>
                 </ul>
               </div>
@@ -180,6 +182,31 @@ export function BillingModal({
             </div>
           </div>
 
+          {!account?.subscriptionActive &&
+            freeLeft === 0 &&
+            (account?.paidCredits ?? 0) === 0 &&
+            onOpenRewardedAds && (
+              <div className="bg-[#181210] border border-[#7c3d28] rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="space-y-1 text-center sm:text-left">
+                  <h3 className="text-sm font-semibold text-[#f5efe8]">
+                    Out of Credits? Watch 3 Google Ads for +1 Art Piece
+                  </h3>
+                  <p className="text-xs text-[#b8a599]">
+                    Progress: {account?.adWatchesTowardCredit ?? 0} of 3 rewarded ads watched
+                    toward your next free tattoo flash generation.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenRewardedAds}
+                  className="min-h-[44px] px-4 py-2.5 bg-gradient-to-b from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 border border-[#d97757]/60 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  Watch Ads ({account?.adWatchesTowardCredit ?? 0}/3)
+                </button>
+              </div>
+            )}
+
           {errorMsg && (
             <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-800/70 text-xs text-red-200">
               {errorMsg}
@@ -197,8 +224,10 @@ export function BillingModal({
                   >
                     <span>
                       {tx.type === 'subscription_monthly'
-                        ? 'Pro Studio Monthly Subscription'
-                        : 'Single Flash Generation Credit'}
+                        ? 'Pro Studio Monthly Subscription (Ad-Free)'
+                        : tx.type === 'ad_reward'
+                          ? 'Rewarded Ad Credit (3 Ads Watched)'
+                          : 'Single Flash Generation Credit'}
                     </span>
                     <span className="font-mono-tabular text-[#f5efe8]">
                       ${tx.amountUsd.toFixed(2)} · Completed

@@ -5,7 +5,7 @@
 2. **PII Isolation**: Email and phone verification fields are stored solely in `users/{userId}/private/info` and are readable/writable only by the owning user.
 3. **Verified Account Gate**: Gallery creation, quota consumption, and billing transactions require `request.auth.token.email_verified == true`.
 4. **Monotonic Free-Tier Enforcement**: `freeGenerationsUsed` starts at `0`, can only increment by `+1` per action, and cannot exceed `10`.
-5. **Strict Credit & Subscription Accounting**: `paidCredits` starts at `0` and changes strictly by `+1` (purchase) or `-1` (consume). Subscriptions cannot be forged with arbitrary fields.
+5. **Strict Credit, Ad-Reward & Subscription Accounting**: `paidCredits` starts at `0` and changes strictly by `+1` (purchase or completing 3 rewarded ads when out of credits) or `-1` (consume). `adWatchesTowardCredit` is bounded `0..2` and increments strictly by `+1` until resetting to `0` on the 3rd completed ad view. Subscriptions cannot be forged with arbitrary fields.
 6. **Immutable Ledger & Ownership**: `createdAt`, `uid`, and `ownerId` are immutable after creation; `transactions` cannot be updated or deleted.
 
 ## 2. Dirty Dozen Adversarial Payloads

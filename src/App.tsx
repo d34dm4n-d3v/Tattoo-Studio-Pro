@@ -7,11 +7,11 @@ import {
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { Flame, FolderHeart, MessageSquareText, UserCheck } from 'lucide-react';
@@ -34,6 +34,7 @@ import { FlashGeneratorWorkbench } from './components/FlashGeneratorWorkbench';
 import { GalleryView } from './components/GalleryView';
 import { ConsultantChatView } from './components/ConsultantChatView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { GoogleAdBanner, RewardedAdModal } from './components/GoogleAds';
 
 type StudioTab = 'studio' | 'gallery' | 'consult' | 'account';
 
@@ -51,6 +52,7 @@ export function App() {
   const [termsModalReviewOpen, setTermsModalReviewOpen] = useState(false);
 
   const [authReady, setAuthReady] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [account, setAccount] = useState<UserAccount | null>(null);
   const [privateInfo, setPrivateInfo] = useState<UserPrivateInfo | null>(null);
@@ -59,6 +61,7 @@ export function App() {
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [transactions, setTransactions] = useState<BillingTransaction[]>([]);
   const [billingOpen, setBillingOpen] = useState(false);
+  const [rewardedAdOpen, setRewardedAdOpen] = useState(false);
 
   const [referenceDraft, setReferenceDraft] = useState<{
     dataUrl: string;
@@ -146,8 +149,7 @@ export function App() {
         ).slice(0, 32);
         const nextPhoneVerified = Boolean(
           overrides?.phoneVerified ??
-            Boolean(firebaseUser.phoneNumber) ??
-            existingPriv?.phoneVerified,
+            (firebaseUser.phoneNumber ? true : existingPriv?.phoneVerified),
         );
 
         if (!privSnap.exists()) {
@@ -205,11 +207,17 @@ export function App() {
     try {
       const galleryQ = query(
         collection(db, 'users', uid, 'gallery'),
-        orderBy('createdAt', 'desc'),
-        limit(50),
+        where('ownerId', '==', uid),
+        limit(100),
       );
       const gallerySnap = await getDocs(galleryQ);
-      setGalleryItems(gallerySnap.docs.map((d) => d.data() as FlashArtwork));
+      const docs = gallerySnap.docs.map((d) => d.data() as FlashArtwork);
+      docs.sort((a, b) => {
+        const at = (a.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+        const bt = (b.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+        return bt - at;
+      });
+      setGalleryItems(docs);
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, `users/${uid}/gallery`);
     } finally {
@@ -219,11 +227,17 @@ export function App() {
     try {
       const txQ = query(
         collection(db, 'users', uid, 'transactions'),
-        orderBy('createdAt', 'desc'),
-        limit(20),
+        where('ownerId', '==', uid),
+        limit(50),
       );
       const txSnap = await getDocs(txQ);
-      setTransactions(txSnap.docs.map((d) => d.data() as BillingTransaction));
+      const txDocs = txSnap.docs.map((d) => d.data() as BillingTransaction);
+      txDocs.sort((a, b) => {
+        const at = (a.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+        const bt = (b.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+        return bt - at;
+      });
+      setTransactions(txDocs);
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, `users/${uid}/transactions`);
     }
@@ -232,9 +246,21 @@ export function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setSyncError(null);
       if (nextUser) {
-        await syncUserProfile(nextUser);
-        await loadUserCollections(nextUser);
+        try {
+          await syncUserProfile(nextUser);
+          await loadUserCollections(nextUser);
+        } catch (err) {
+          let message = err instanceof Error ? err.message : 'Unable to sync studio profile.';
+          try {
+            const parsed = JSON.parse(message) as { error?: string };
+            if (parsed.error) message = parsed.error;
+          } catch {
+            // Keep plain string message
+          }
+          setSyncError(message);
+        }
       } else {
         setAccount(null);
         setPrivateInfo(null);
@@ -430,6 +456,65 @@ export function App() {
     }
   };
 
+  const handleCompleteOneAdWatch = async (): Promise<{ rewardedCredit: boolean }> => {
+    if (!user || !account) {
+      throw new Error('Please sign in to earn rewarded flash credits.');
+    }
+    if (account.subscriptionActive) {
+      return { rewardedCredit: false };
+    }
+    if (account.freeGenerationsUsed < 10 || account.paidCredits > 0) {
+      throw new Error('Rewarded ads unlock once your free tier and paid credits reach zero.');
+    }
+
+    const currentWatches = account.adWatchesTowardCredit ?? 0;
+    if (currentWatches < 2) {
+      const nextWatches = currentWatches + 1;
+      try {
+        await updateDoc(doc(db, 'users', user.uid), {
+          adWatchesTowardCredit: nextWatches,
+          updatedAt: serverTimestamp(),
+        });
+        setAccount({ ...account, adWatchesTowardCredit: nextWatches });
+        return { rewardedCredit: false };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      }
+    }
+
+    const txId = `tx_ad_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const nextCredits = account.paidCredits + 1;
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'users', user.uid), {
+        adWatchesTowardCredit: 0,
+        paidCredits: nextCredits,
+        updatedAt: serverTimestamp(),
+      });
+      const txData: BillingTransaction = {
+        id: txId,
+        ownerId: user.uid,
+        type: 'ad_reward',
+        amountUsd: 0.0,
+        status: 'completed',
+      };
+      batch.set(doc(db, 'users', user.uid, 'transactions', txId), {
+        ...txData,
+        createdAt: serverTimestamp(),
+      });
+      await batch.commit();
+      setAccount({
+        ...account,
+        adWatchesTowardCredit: 0,
+        paidCredits: nextCredits,
+      });
+      setTransactions((prev) => [txData, ...prev]);
+      return { rewardedCredit: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+    }
+  };
+
   const isEmailVerified = Boolean(user?.emailVerified || privateInfo?.emailVerified);
   const isPhoneVerified = Boolean(user?.phoneNumber || privateInfo?.phoneVerified);
   const isFullyVerified = Boolean(user && isEmailVerified && isPhoneVerified);
@@ -505,6 +590,11 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {syncError && (
+          <div className="max-w-3xl mx-auto mb-6 p-4 rounded-xl bg-red-950/70 border border-red-700/70 text-xs text-red-100 text-center">
+            {syncError}
+          </div>
+        )}
         {!authReady ? (
           <div className="min-h-[40vh] flex items-center justify-center text-sm text-[#a8968b]">
             Loading studio workspace...
@@ -523,6 +613,7 @@ export function App() {
                 onSaveToGallery={(p) => handleSaveToGallery(p)}
                 onOpenAccount={() => setActiveTab('account')}
                 onOpenBilling={() => setBillingOpen(true)}
+                onOpenRewardedAds={() => setRewardedAdOpen(true)}
               />
             )}
 
@@ -568,6 +659,13 @@ export function App() {
                 onOpenTerms={() => setTermsModalReviewOpen(true)}
               />
             )}
+
+            <div className="mt-8">
+              <GoogleAdBanner
+                isAdFree={Boolean(account?.subscriptionActive)}
+                onUpgrade={() => setBillingOpen(true)}
+              />
+            </div>
           </>
         )}
       </main>
@@ -638,6 +736,18 @@ export function App() {
         onSubscribeMonthly={handleSubscribeMonthly}
         onBuySingleCredit={handleBuySingleCredit}
         onCancelSubscription={handleCancelSubscription}
+        onOpenRewardedAds={() => {
+          setBillingOpen(false);
+          setRewardedAdOpen(true);
+        }}
+      />
+
+      {/* Watch 3 Google Ads for 1 Flash Credit Modal */}
+      <RewardedAdModal
+        isOpen={rewardedAdOpen}
+        adWatchesDone={account?.adWatchesTowardCredit ?? 0}
+        onClose={() => setRewardedAdOpen(false)}
+        onCompleteOneAdWatch={handleCompleteOneAdWatch}
       />
 
       <OfflineIndicator />
