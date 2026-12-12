@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Studio account entitlement, legal acceptance, and generation quota tracking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "termsAccepted": {
+          "type": "boolean"
+        },
+        "termsAcceptedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "freeGenerationsUsed": {
+          "type": "integer"
+        },
+        "paidCredits": {
+          "type": "integer"
+        },
+        "subscriptionActive": {
+          "type": "boolean"
+        },
+        "subscriptionRenewsAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "termsAccepted",
+        "freeGenerationsUsed",
+        "paidCredits",
+        "subscriptionActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing verified email and phone details for the owner only.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "phoneVerified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "emailVerified",
+        "phoneNumber",
+        "phoneVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FlashArtwork": {
+      "title": "FlashArtwork",
+      "description": "Saved tattoo flash artwork piece stored in the user's personal gallery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "American Traditional Tattoo Style / Old School Tattoo Style",
+            "Neo Traditional Tattoo Style",
+            "New School Tattoo Style",
+            "Black and Grey Tattoo Style",
+            "Realism Tattoo Style",
+            "Japanese Tattoo Style",
+            "Tribal Tattoo Style",
+            "Script / Lettering Tattoos",
+            "Watercolor Tattoo Style",
+            "Geometric Tattoo Style"
+          ]
+        },
+        "imageSize": {
+          "type": "string",
+          "enum": ["1K", "2K", "4K"]
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "3:4", "4:3", "9:16"]
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 750000
+        },
+        "usedReferenceImage": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "prompt",
+        "category",
+        "imageSize",
+        "aspectRatio",
+        "imageDataUrl",
+        "usedReferenceImage",
+        "createdAt"
+      ]
+    },
+    "BillingTransaction": {
+      "title": "BillingTransaction",
+      "description": "Immutable ledger entry for $9.99/mo subscription or $1.00 single generation credit purchases.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["subscription_monthly", "single_credit"]
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "type",
+        "amountUsd",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User studio account state and generation entitlements."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII storage for verified email and phone number."
+    },
+    "/users/{userId}/gallery/{artId}": {
+      "schema": { "$ref": "#/entities/FlashArtwork" },
+      "description": "Personal saved tattoo flash gallery items."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/BillingTransaction" },
+      "description": "Billing history for single-credit ($1.00) and monthly ($9.99) studio plans."
+    }
+  }
+}
